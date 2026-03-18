@@ -1,0 +1,691 @@
+[
+  {
+    "name": "DevGear Pro — 🤖 ChatBot IA con Firebase",
+    "meta": {
+      "description": "Chatbot inteligente con OpenAI + contexto de productos en tiempo real desde Firebase RTDB. El frontend POST /devgear-chat con {message, sessionId?} y recibe {reply, products?}.",
+      "version": "1.0.0"
+    },
+    "nodes": [
+      {
+        "id": "wh-chat-001",
+        "name": "📨 Webhook — Recibe Mensaje",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [240, 300],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "devgear-chat",
+          "responseMode": "responseNode",
+          "options": {
+            "allowedOrigins": "*",
+            "rawBody": false
+          }
+        }
+      },
+      {
+        "id": "fb-read-001",
+        "name": "🔥 Firebase — Leer Productos",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [480, 300],
+        "parameters": {
+          "method": "GET",
+          "url": "https://deavgear-pro-default-rtdb.firebaseio.com/productos.json",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpQueryAuth",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "auth",
+                "value": "={{ $credentials.queryAuth.value }}"
+              },
+              {
+                "name": "orderBy",
+                "value": "\"$key\""
+              }
+            ]
+          },
+          "options": {
+            "response": {
+              "response": {
+                "fullResponse": false
+              }
+            }
+          }
+        },
+        "credentials": {
+          "httpQueryAuth": {
+            "id": "firebase-rtdb-token",
+            "name": "Firebase RTDB Token"
+          }
+        }
+      },
+      {
+        "id": "code-ctx-001",
+        "name": "⚙️ Code — Preparar Contexto IA",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [720, 300],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "// Obtener mensaje del usuario\nconst userMessage = $('📨 Webhook — Recibe Mensaje').first().json.body.message || '';\nconst sessionId   = $('📨 Webhook — Recibe Mensaje').first().json.body.sessionId || 'anon';\n\n// Obtener productos de Firebase\nconst rawProds = $('🔥 Firebase — Leer Productos').first().json;\nconst products = [];\n\nif (rawProds && typeof rawProds === 'object') {\n  for (const [id, prod] of Object.entries(rawProds)) {\n    if (!prod || typeof prod !== 'object') continue;\n    products.push({\n      id,\n      nombre:      prod.nombre      || 'Sin nombre',\n      precio:      prod.precio      || 0,\n      categoria:   prod.categoria   || 'sin categoría',\n      tipo:        prod.tipo        || 'dropi',\n      stock:       prod.stock       ?? 0,\n      descripcion: (prod.descripcion || '').substring(0, 120)\n    });\n  }\n}\n\n// Construir resumen compacto del catálogo para el prompt\nconst catLines = products.map(p =>\n  `• [${p.id}] ${p.nombre} | $${p.precio} | ${p.categoria} | ${p.tipo === 'dropi' ? 'Contra Entrega' : 'Pago Anticipado'} | Stock: ${p.stock > 0 ? p.stock : 'Agotado'}`\n).join('\\n');\n\nconst systemPrompt = `Eres Alex, el asesor virtual de DevGear Pro, una tienda tech de Panamá 🇵🇦.\nRespondes en español, eres amable, conciso y profesional. Máximo 3 párrafos cortos.\n\nREGLAS:\n- Solo habla de productos que están en el catálogo.\n- Si el usuario pregunta por un producto específico, muestra su nombre, precio y tipo de pago.\n- Si el producto está agotado (stock=0), indícalo claramente.\n- Nunca inventes precios ni productos.\n- Para contacto directo: WhatsApp +507 6548-6412.\n- Métodos de pago: Yappy, Tarjeta, Efectivo (contra entrega).\n- Envío gratis en productos Contra Entrega (3-5 días). Stock Local tiene costo (~$3).\n\nCATÁLOGO ACTUAL (${products.length} productos):\n${catLines || 'Sin productos disponibles en este momento.'}`;\n\nreturn [{\n  json: {\n    userMessage,\n    sessionId,\n    systemPrompt,\n    products,\n    totalProducts: products.length\n  }\n}];\n"
+        }
+      },
+      {
+        "id": "ai-openai-001",
+        "name": "🧠 OpenAI — Generar Respuesta",
+        "type": "n8n-nodes-base.openAi",
+        "typeVersion": 1,
+        "position": [960, 300],
+        "parameters": {
+          "resource": "chat",
+          "operation": "complete",
+          "modelId": "gpt-4o-mini",
+          "messages": {
+            "values": [
+              {
+                "role": "system",
+                "content": "={{ $json.systemPrompt }}"
+              },
+              {
+                "role": "user",
+                "content": "={{ $json.userMessage }}"
+              }
+            ]
+          },
+          "options": {
+            "maxTokens": 400,
+            "temperature": 0.7
+          }
+        },
+        "credentials": {
+          "openAiApi": {
+            "id": "openai-api-key",
+            "name": "OpenAI API Key"
+          }
+        }
+      },
+      {
+        "id": "code-match-001",
+        "name": "⚙️ Code — Detectar Productos Mencionados",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [1200, 300],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "const aiReply  = $('🧠 OpenAI — Generar Respuesta').first().json.message?.content\n               || $('🧠 OpenAI — Generar Respuesta').first().json.choices?.[0]?.message?.content\n               || 'Lo siento, no pude procesar tu consulta en este momento. 😅';\n\nconst ctxData  = $('⚙️ Code — Preparar Contexto IA').first().json;\nconst userMsg  = ctxData.userMessage.toLowerCase();\nconst products = ctxData.products || [];\n\n// Detectar productos que coinciden con el mensaje del usuario\nconst matched = products\n  .filter(p => {\n    const name = p.nombre.toLowerCase();\n    const cat  = p.categoria.toLowerCase();\n    return (\n      name.split(' ').some(w => w.length > 3 && userMsg.includes(w)) ||\n      userMsg.includes(cat)\n    );\n  })\n  .slice(0, 3)\n  .map(p => ({\n    id:     p.id,\n    nombre: p.nombre,\n    precio: p.precio,\n    tipo:   p.tipo,\n    stock:  p.stock\n  }));\n\nreturn [{\n  json: {\n    reply:    aiReply,\n    products: matched,\n    sessionId: ctxData.sessionId,\n    timestamp: new Date().toISOString()\n  }\n}];\n"
+        }
+      },
+      {
+        "id": "resp-chat-001",
+        "name": "✅ Responder al Webhook",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1,
+        "position": [1440, 300],
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify($json) }}",
+          "options": {
+            "responseHeaders": {
+              "entries": [
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "name": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ]
+            },
+            "responseCode": 200
+          }
+        }
+      }
+    ],
+    "connections": {
+      "📨 Webhook — Recibe Mensaje": {
+        "main": [
+          [
+            { "node": "🔥 Firebase — Leer Productos", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "🔥 Firebase — Leer Productos": {
+        "main": [
+          [
+            { "node": "⚙️ Code — Preparar Contexto IA", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "⚙️ Code — Preparar Contexto IA": {
+        "main": [
+          [
+            { "node": "🧠 OpenAI — Generar Respuesta", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "🧠 OpenAI — Generar Respuesta": {
+        "main": [
+          [
+            { "node": "⚙️ Code — Detectar Productos Mencionados", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "⚙️ Code — Detectar Productos Mencionados": {
+        "main": [
+          [
+            { "node": "✅ Responder al Webhook", "type": "main", "index": 0 }
+          ]
+        ]
+      }
+    },
+    "active": false,
+    "settings": {
+      "executionOrder": "v1",
+      "saveExecutionProgress": true,
+      "callerPolicy": "workflowsFromSameOwner"
+    },
+    "_frontend_integration": {
+      "description": "Modifica sendChat() en el HTML para llamar al webhook de n8n en lugar de procesar localmente.",
+      "patch": "Reemplaza el bloque de 'Buscar producto' y 'Respuestas predefinidas' en sendChat() por este fetch:\n\n  const res = await fetch('https://TU-N8N.app.n8n.cloud/webhook/devgear-chat', {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ message: text, sessionId: fbUser?.uid || 'anon' })\n  });\n  const data = await res.json();\n  addBotMsg(data.reply);\n  if (data.products?.length) {\n    const cards = data.products.map(p => `<div class='msg-prod' data-chat-prod='${p.id}'><div><div class='mp-name'>${p.nombre}</div><div class='mp-price'>$${p.precio}</div></div></div>`).join('');\n    addBotMsg('Productos relacionados:', cards);\n  }"
+    }
+  },
+
+  {
+    "name": "DevGear Pro — 📦 Auto-Guardar Pedidos & Notificar Admin",
+    "meta": {
+      "description": "Recibe pedidos desde el botón 'Confirmar Pedido', los guarda en Firebase /pedidos y envía alerta WhatsApp al admin con resumen del pedido. Mejora #1 elegida por criterio.",
+      "version": "1.0.0"
+    },
+    "nodes": [
+      {
+        "id": "wh-order-001",
+        "name": "📨 Webhook — Nuevo Pedido",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 2,
+        "position": [240, 300],
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "devgear-order",
+          "responseMode": "responseNode",
+          "options": {
+            "allowedOrigins": "*"
+          }
+        }
+      },
+      {
+        "id": "code-order-001",
+        "name": "⚙️ Code — Formatear Pedido",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [480, 300],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "const body = $('📨 Webhook — Nuevo Pedido').first().json.body;\n\nconst nombre   = body.nombre   || '';\nconst apellido = body.apellido || '';\nconst telefono = body.telefono || '';\nconst provincia = body.provincia || '';\nconst distrito  = body.distrito  || '';\nconst direccion = body.direccion || '';\nconst nota      = body.nota      || '';\nconst pago      = body.metodoPago || 'yappy';\nconst items     = Array.isArray(body.items) ? body.items : [];\nconst subtotal  = body.subtotal  || 0;\nconst envio     = body.envio     || 0;\nconst itbms     = body.itbms     || 0;\nconst total     = body.total     || 0;\n\n// ID único del pedido\nconst orderId = 'DG-' + Date.now().toString().slice(-6);\n\n// Texto para WhatsApp admin\nconst waText = [\n  `🛍 *NUEVO PEDIDO — DevGear Pro*`,\n  `🆔 *Pedido:* #${orderId}`,\n  ``,\n  `👤 *Cliente:* ${nombre} ${apellido}`,\n  `📱 *WhatsApp:* +507 ${telefono}`,\n  `💳 *Pago:* ${pago.toUpperCase()}`,\n  ``,\n  `*🛒 PRODUCTOS:*`,\n  ...items.map(i => `  • ${i.nombre} ×${i.qty}  →  $${parseFloat(i.precio * i.qty).toFixed(2)}`),\n  ``,\n  `💰 Subtotal:  $${parseFloat(subtotal).toFixed(2)}`,\n  `🚚 Envío:     ${parseFloat(envio) > 0 ? '$' + parseFloat(envio).toFixed(2) : 'Gratis 🎉'}`,\n  `📊 ITBMS 7%: $${parseFloat(itbms).toFixed(2)}`,\n  `*TOTAL: $${parseFloat(total).toFixed(2)} USD*`,\n  ``,\n  `📍 *Entrega:* ${provincia}${distrito ? ', ' + distrito : ''}`,\n  `🏠 ${direccion}`,\n  nota ? `📝 Nota: ${nota}` : null\n].filter(Boolean).join('\\n');\n\nconst firebasePayload = {\n  orderId,\n  cliente: { nombre, apellido, telefono },\n  entrega: { provincia, distrito, direccion, nota },\n  pago,\n  items,\n  subtotal: parseFloat(subtotal),\n  envio:    parseFloat(envio),\n  itbms:    parseFloat(itbms),\n  total:    parseFloat(total),\n  status:   'pendiente',\n  creadoEn: new Date().toISOString()\n};\n\nreturn [{ json: { orderId, waText, firebasePayload, telefono } }];\n"
+        }
+      },
+      {
+        "id": "fb-write-001",
+        "name": "🔥 Firebase — Guardar Pedido",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [720, 200],
+        "parameters": {
+          "method": "POST",
+          "url": "https://deavgear-pro-default-rtdb.firebaseio.com/pedidos.json",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpQueryAuth",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "auth",
+                "value": "={{ $credentials.queryAuth.value }}"
+              }
+            ]
+          },
+          "sendBody": true,
+          "contentType": "json",
+          "body": "={{ JSON.stringify($json.firebasePayload) }}",
+          "options": {}
+        },
+        "credentials": {
+          "httpQueryAuth": {
+            "id": "firebase-rtdb-token",
+            "name": "Firebase RTDB Token"
+          }
+        }
+      },
+      {
+        "id": "wa-admin-001",
+        "name": "📱 WhatsApp — Notificar Admin",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [720, 400],
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.twilio.com/2010-04-01/Accounts/{{ $credentials.accountSid }}/Messages.json",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBasicAuth",
+          "sendBody": true,
+          "contentType": "form-urlencoded",
+          "bodyParameters": {
+            "parameters": [
+              {
+                "name": "From",
+                "value": "whatsapp:+14155238886"
+              },
+              {
+                "name": "To",
+                "value": "whatsapp:+50765486412"
+              },
+              {
+                "name": "Body",
+                "value": "={{ $('⚙️ Code — Formatear Pedido').first().json.waText }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "credentials": {
+          "httpBasicAuth": {
+            "id": "twilio-basic-auth",
+            "name": "Twilio Basic Auth"
+          }
+        },
+        "_note": "Alternativa gratuita: usar el nodo HTTP Request hacia la API de CallMeBot o Meta WhatsApp Cloud API"
+      },
+      {
+        "id": "merge-order-001",
+        "name": "🔀 Merge — Unir Resultados",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3,
+        "position": [960, 300],
+        "parameters": {
+          "mode": "combine",
+          "combineBy": "combineAll",
+          "options": {}
+        }
+      },
+      {
+        "id": "resp-order-001",
+        "name": "✅ Responder — Pedido Confirmado",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1,
+        "position": [1200, 300],
+        "parameters": {
+          "respondWith": "json",
+          "responseBody": "={{ JSON.stringify({ success: true, orderId: $('⚙️ Code — Formatear Pedido').first().json.orderId, message: 'Pedido guardado y admin notificado ✅' }) }}",
+          "options": {
+            "responseHeaders": {
+              "entries": [
+                {
+                  "name": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "name": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ]
+            },
+            "responseCode": 200
+          }
+        }
+      }
+    ],
+    "connections": {
+      "📨 Webhook — Nuevo Pedido": {
+        "main": [
+          [
+            { "node": "⚙️ Code — Formatear Pedido", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "⚙️ Code — Formatear Pedido": {
+        "main": [
+          [
+            { "node": "🔥 Firebase — Guardar Pedido",    "type": "main", "index": 0 },
+            { "node": "📱 WhatsApp — Notificar Admin",   "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "🔥 Firebase — Guardar Pedido": {
+        "main": [
+          [
+            { "node": "🔀 Merge — Unir Resultados", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "📱 WhatsApp — Notificar Admin": {
+        "main": [
+          [
+            { "node": "🔀 Merge — Unir Resultados", "type": "main", "index": 1 }
+          ]
+        ]
+      },
+      "🔀 Merge — Unir Resultados": {
+        "main": [
+          [
+            { "node": "✅ Responder — Pedido Confirmado", "type": "main", "index": 0 }
+          ]
+        ]
+      }
+    },
+    "active": false,
+    "settings": {
+      "executionOrder": "v1",
+      "saveExecutionProgress": true
+    },
+    "_frontend_integration": {
+      "description": "En la función sendOrder() del HTML, antes de abrir WhatsApp, agrega este fetch para guardar el pedido en Firebase y notificar al admin automáticamente.",
+      "patch": "// Agrega al inicio de sendOrder(), antes de window.open():\nconst orderPayload = {\n  nombre: n, apellido: ap, telefono: t,\n  provincia: pv, distrito: dt, direccion: dr, nota: nt,\n  metodoPago: payMethod,\n  items: cart.map(i => ({ id: i.id, nombre: i.nombre, precio: parseFloat(i.precio), qty: i.qty })),\n  subtotal: sub, envio: ship, itbms, total\n};\ntry {\n  await fetch('https://TU-N8N.app.n8n.cloud/webhook/devgear-order', {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify(orderPayload)\n  });\n} catch(e) { console.warn('n8n order save failed:', e); }\n// luego sigue el window.open() de WhatsApp como está"
+    }
+  },
+
+  {
+    "name": "DevGear Pro — 🔔 Alerta Diaria Stock Bajo",
+    "meta": {
+      "description": "Cron diario a las 9:00 AM. Lee todos los productos de Firebase, filtra los que tienen stock ≤ 5 (o agotados), y envía un resumen por WhatsApp al admin. Mejora #2 elegida por criterio.",
+      "version": "1.0.0"
+    },
+    "nodes": [
+      {
+        "id": "cron-stock-001",
+        "name": "⏰ Cron — Cada Día 9am",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1,
+        "position": [240, 300],
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "cronExpression",
+                "expression": "0 9 * * 1-6"
+              }
+            ]
+          }
+        },
+        "_note": "Ejecuta de lunes a sábado a las 9:00 AM. Cambia a '0 9 * * *' para incluir domingo."
+      },
+      {
+        "id": "fb-read-stock-001",
+        "name": "🔥 Firebase — Leer Inventario",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [480, 300],
+        "parameters": {
+          "method": "GET",
+          "url": "https://deavgear-pro-default-rtdb.firebaseio.com/productos.json",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpQueryAuth",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "auth",
+                "value": "={{ $credentials.queryAuth.value }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "credentials": {
+          "httpQueryAuth": {
+            "id": "firebase-rtdb-token",
+            "name": "Firebase RTDB Token"
+          }
+        }
+      },
+      {
+        "id": "code-stock-001",
+        "name": "⚙️ Code — Filtrar Stock Bajo",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [720, 300],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "const rawProds = $('🔥 Firebase — Leer Inventario').first().json;\nconst THRESHOLD = 5; // Umbral: alerta si stock <= 5\n\nconst agotados   = [];\nconst stockBajo  = [];\nconst todosBien  = [];\n\nif (rawProds && typeof rawProds === 'object') {\n  for (const [id, prod] of Object.entries(rawProds)) {\n    if (!prod || typeof prod !== 'object') continue;\n    const stock  = parseInt(prod.stock ?? 0);\n    const tipo   = prod.tipo || 'dropi';\n    // Dropi con stock=999 es \"siempre disponible\", lo ignoramos\n    if (tipo === 'dropi' && stock === 999) { todosBien.push(prod.nombre); continue; }\n    const item = { id, nombre: prod.nombre, stock, tipo, categoria: prod.categoria };\n    if (stock === 0)          agotados.push(item);\n    else if (stock <= THRESHOLD) stockBajo.push(item);\n    else                      todosBien.push(prod.nombre);\n  }\n}\n\nconst hasAlerts = agotados.length > 0 || stockBajo.length > 0;\nconst fecha = new Date().toLocaleDateString('es-PA', { weekday:'long', day:'numeric', month:'long' });\n\nlet waMsg = `🔔 *REPORTE DIARIO INVENTARIO — DevGear Pro*\\n📅 ${fecha}\\n\\n`;\n\nif (agotados.length > 0) {\n  waMsg += `❌ *AGOTADOS (${agotados.length}):*\\n`;\n  agotados.forEach(p => {\n    waMsg += `  • ${p.nombre} | ${p.tipo === 'dropi' ? '🚀' : '📦'} | Stock: 0\\n`;\n  });\n  waMsg += '\\n';\n}\n\nif (stockBajo.length > 0) {\n  waMsg += `⚠️ *STOCK BAJO — ≤${THRESHOLD} unidades (${stockBajo.length}):*\\n`;\n  stockBajo.forEach(p => {\n    waMsg += `  • ${p.nombre} | ${p.tipo === 'dropi' ? '🚀' : '📦'} | Solo ${p.stock} uds\\n`;\n  });\n  waMsg += '\\n';\n}\n\nif (!hasAlerts) {\n  waMsg += `✅ *Todo el inventario está OK*\\n${todosBien.length} productos disponibles.\\n`;\n}\n\nwaMsg += `\\n_Reporte automático de DevGear Pro_ 🤖`;\n\nreturn [{ json: { hasAlerts, agotados, stockBajo, totalOk: todosBien.length, waMsg } }];\n"
+        }
+      },
+      {
+        "id": "if-alert-001",
+        "name": "🔀 IF — ¿Hay Alertas?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2,
+        "position": [960, 300],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict"
+            },
+            "conditions": [
+              {
+                "id": "cond-hasalerts",
+                "leftValue": "={{ $json.hasAlerts }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "wa-alert-001",
+        "name": "📱 WhatsApp — Alerta Stock Bajo",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [1200, 200],
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.twilio.com/2010-04-01/Accounts/{{ $credentials.accountSid }}/Messages.json",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpBasicAuth",
+          "sendBody": true,
+          "contentType": "form-urlencoded",
+          "bodyParameters": {
+            "parameters": [
+              {
+                "name": "From",
+                "value": "whatsapp:+14155238886"
+              },
+              {
+                "name": "To",
+                "value": "whatsapp:+50765486412"
+              },
+              {
+                "name": "Body",
+                "value": "={{ $json.waMsg }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "credentials": {
+          "httpBasicAuth": {
+            "id": "twilio-basic-auth",
+            "name": "Twilio Basic Auth"
+          }
+        }
+      },
+      {
+        "id": "noop-ok-001",
+        "name": "✅ No-Op — Sin Alertas",
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [1200, 420],
+        "parameters": {}
+      },
+      {
+        "id": "fb-log-001",
+        "name": "🔥 Firebase — Guardar Log Diario",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [1440, 200],
+        "parameters": {
+          "method": "POST",
+          "url": "https://deavgear-pro-default-rtdb.firebaseio.com/logs_inventario.json",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpQueryAuth",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "auth",
+                "value": "="{{ $credentials.queryAuth.value }}"
+              }
+            ]
+          },
+          "sendBody": true,
+          "contentType": "json",
+          "body": "={{ JSON.stringify({ fecha: new Date().toISOString(), agotados: $('⚙️ Code — Filtrar Stock Bajo').first().json.agotados.length, stockBajo: $('⚙️ Code — Filtrar Stock Bajo').first().json.stockBajo.length, totalOk: $('⚙️ Code — Filtrar Stock Bajo').first().json.totalOk, alertaEnviada: true }) }}",
+          "options": {}
+        },
+        "credentials": {
+          "httpQueryAuth": {
+            "id": "firebase-rtdb-token",
+            "name": "Firebase RTDB Token"
+          }
+        },
+        "_note": "Guarda un historial de reportes en /logs_inventario en Firebase para auditoría"
+      }
+    ],
+    "connections": {
+      "⏰ Cron — Cada Día 9am": {
+        "main": [
+          [
+            { "node": "🔥 Firebase — Leer Inventario", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "🔥 Firebase — Leer Inventario": {
+        "main": [
+          [
+            { "node": "⚙️ Code — Filtrar Stock Bajo", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "⚙️ Code — Filtrar Stock Bajo": {
+        "main": [
+          [
+            { "node": "🔀 IF — ¿Hay Alertas?", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "🔀 IF — ¿Hay Alertas?": {
+        "main": [
+          [
+            { "node": "📱 WhatsApp — Alerta Stock Bajo", "type": "main", "index": 0 }
+          ],
+          [
+            { "node": "✅ No-Op — Sin Alertas", "type": "main", "index": 0 }
+          ]
+        ]
+      },
+      "📱 WhatsApp — Alerta Stock Bajo": {
+        "main": [
+          [
+            { "node": "🔥 Firebase — Guardar Log Diario", "type": "main", "index": 0 }
+          ]
+        ]
+      }
+    },
+    "active": false,
+    "settings": {
+      "executionOrder": "v1",
+      "saveExecutionProgress": true,
+      "timezone": "America/Panama"
+    }
+  },
+
+  {
+    "_README": {
+      "archivo": "n8n-automations.json",
+      "proyecto": "DevGear Pro — Tech Store Panamá",
+      "version": "1.0.0",
+      "workflows": [
+        {
+          "nombre": "🤖 ChatBot IA con Firebase",
+          "descripcion": "Conecta el chat de Alex con OpenAI GPT-4o-mini. Lee productos en tiempo real de Firebase, genera respuestas contextuales y detecta productos mencionados.",
+          "webhook": "POST /devgear-chat",
+          "payload_entrada": {
+            "message": "string — texto del usuario",
+            "sessionId": "string (opcional) — UID de Firebase Auth"
+          },
+          "respuesta": {
+            "reply": "string — respuesta generada por IA",
+            "products": "array — productos relevantes encontrados",
+            "timestamp": "ISO string"
+          }
+        },
+        {
+          "nombre": "📦 Auto-Guardar Pedidos & Notificar Admin",
+          "descripcion": "Al confirmar un pedido, lo guarda en Firebase /pedidos y envía WhatsApp al admin +507 6548-6412 con el detalle completo. En paralelo.",
+          "webhook": "POST /devgear-order",
+          "payload_entrada": {
+            "nombre": "string", "apellido": "string", "telefono": "string",
+            "provincia": "string", "distrito": "string", "direccion": "string",
+            "nota": "string", "metodoPago": "yappy|card|cash",
+            "items": "[{id, nombre, precio, qty}]",
+            "subtotal": "number", "envio": "number", "itbms": "number", "total": "number"
+          },
+          "respuesta": {
+            "success": true,
+            "orderId": "DG-XXXXXX",
+            "message": "string"
+          }
+        },
+        {
+          "nombre": "🔔 Alerta Diaria Stock Bajo",
+          "descripcion": "Cron Lun-Sáb 9:00 AM (Panama TZ). Filtra productos con stock ≤ 5 o agotados. Si hay alertas, envía WhatsApp al admin y guarda log en Firebase /logs_inventario.",
+          "trigger": "Cron 0 9 * * 1-6",
+          "umbral_stock": 5,
+          "no_requiere_frontend": true
+        }
+      ],
+      "credenciales_requeridas": {
+        "Firebase RTDB Token": {
+          "tipo": "httpQueryAuth",
+          "campo": "value",
+          "como_obtener": "Firebase Console → Project Settings → Service Accounts → Database Secrets (legacy) o genera un ID Token con el SDK Admin"
+        },
+        "OpenAI API Key": {
+          "tipo": "openAiApi",
+          "como_obtener": "https://platform.openai.com/api-keys",
+          "modelo_recomendado": "gpt-4o-mini (costo muy bajo, rápido)"
+        },
+        "Twilio Basic Auth": {
+          "tipo": "httpBasicAuth",
+          "usuario": "Account SID de Twilio",
+          "password": "Auth Token de Twilio",
+          "como_obtener": "https://console.twilio.com — usa el Sandbox de WhatsApp gratis para pruebas",
+          "alternativa_gratis": "Meta WhatsApp Cloud API (gratis 1000 conversaciones/mes) o CallMeBot API"
+        }
+      },
+      "como_importar": [
+        "1. Abre n8n → menú lateral → Workflows",
+        "2. Clic en 'Import from File' (ícono ↑)",
+        "3. Importa cada workflow por separado (copia el objeto JSON de cada uno, sin el objeto _README)",
+        "4. Configura las credenciales en Settings → Credentials",
+        "5. Activa cada workflow con el toggle",
+        "6. Copia la URL del webhook que genera n8n y reemplaza 'TU-N8N.app.n8n.cloud' en el HTML"
+      ],
+      "firebase_rtdb_reglas_sugeridas": {
+        "descripcion": "Agrega estas rutas en Firebase RTDB Rules para los nuevos nodos de n8n",
+        "rules": {
+          "pedidos": { ".read": "auth != null", ".write": true },
+          "logs_inventario": { ".read": "auth != null", ".write": true }
+        }
+      }
+    }
+  }
+]
