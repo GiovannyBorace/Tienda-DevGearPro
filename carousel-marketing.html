@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevGear Store — Carrusel Marketing</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&family=Inter:wght@400;600;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a1a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Inter', sans-serif;
+    padding: 40px 20px;
+    gap: 40px;
+  }
+
+  /* ── SLIDE WRAPPER ── */
+  .slide-wrapper {
+    position: relative;
+    width: 1080px;
+    height: 1080px;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 0 80px rgba(139,0,255,0.4), 0 0 160px rgba(0,200,255,0.15);
+  }
+
+  /* ── BACKGROUND ── */
+  .bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 20%, #3a006f 0%, #1a0040 35%, #0a001a 65%, #000820 100%);
+    z-index: 0;
+  }
+
+  /* Circuit board SVG pattern */
+  .circuit-overlay {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,200,255,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,255,0.06) 1px, transparent 1px);
+    background-size: 60px 60px;
+    z-index: 1;
+  }
+  .circuit-overlay::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 10% 80%, rgba(139,0,255,0.25) 0%, transparent 50%),
+      radial-gradient(circle at 90% 10%, rgba(0,150,255,0.25) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(80,0,120,0.1) 0%, transparent 70%);
+  }
+
+  /* Glowing dots */
+  .dot { position: absolute; border-radius: 50%; z-index: 2; }
+  .dot-cyan  { width: 6px; height: 6px; background: #00e5ff; box-shadow: 0 0 8px #00e5ff; }
+  .dot-purple{ width: 5px; height: 5px; background: #b44fff; box-shadow: 0 0 8px #b44fff; }
+
+  /* ── SLIDE CONTENT ── */
+  .slide-content {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── BRAND LOGO ── */
+  .brand {
+    text-align: center;
+    padding: 32px 0 10px;
+  }
+  .brand-name {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 52px;
+    color: #ffffff;
+    letter-spacing: 10px;
+    text-shadow: 0 0 20px rgba(0,200,255,0.6), 0 0 40px rgba(0,200,255,0.3);
+    line-height: 1;
+  }
+  .brand-sub {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    letter-spacing: 14px;
+    color: #00e5ff;
+    text-shadow: 0 0 10px #00e5ff;
+    margin-top: 2px;
+  }
+
+  /* Cyan line separators */
+  .line-accent {
+    width: 80%;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #00e5ff, transparent);
+    margin: 0 auto;
+    box-shadow: 0 0 8px #00e5ff;
+  }
+
+  /* ── HEADLINE ── */
+  .headline {
+    text-align: center;
+    padding: 18px 40px 6px;
+  }
+  .headline-sub {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 28px;
+    font-weight: 600;
+    color: #ccccff;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+  .headline-main {
+    font-family: 'Orbitron', monospace;
+    font-size: 48px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-shadow: 0 0 30px rgba(255,255,255,0.3);
+    line-height: 1.1;
+  }
+
+  /* ── PRODUCT IMAGE AREA ── */
+  .product-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 10px 60px;
+  }
+  .product-img-box {
+    width: 820px;
+    height: 370px;
+    background: linear-gradient(145deg, #1a0a3a 0%, #0d0028 60%, #050015 100%);
+    border-radius: 20px;
+    border: 1.5px solid rgba(0,200,255,0.3);
+    box-shadow:
+      0 0 40px rgba(139,0,255,0.3),
+      inset 0 0 60px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .product-img-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 18px;
+  }
+  /* Placeholder when no image */
+  .product-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: rgba(255,255,255,0.3);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+  }
+  .keyboard-svg {
+    width: 480px;
+    opacity: 0.85;
+    filter: drop-shadow(0 0 20px rgba(0,200,255,0.4));
+  }
+  .rgb-badge {
+    position: absolute;
+    bottom: 18px;
+    right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rgb-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: conic-gradient(red, orange, yellow, green, cyan, blue, violet, red);
+    box-shadow: 0 0 20px rgba(255,100,100,0.5);
+  }
+  .rgb-text {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    text-align: center;
+    line-height: 1.2;
+    text-shadow: 0 0 10px rgba(255,255,255,0.5);
+  }
+
+  /* ── PRODUCT NAME ── */
+  .product-name {
+    text-align: center;
+    padding: 12px 40px 4px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    color: #ddddff;
+    letter-spacing: 1px;
+    line-height: 1.4;
+  }
+  .product-name strong {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 26px;
+  }
+
+  /* ── PRICE SECTION ── */
+  .price-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 40px 0;
+    gap: 6px;
+  }
+  .price-row {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .price-old {
+    font-family: 'Inter', sans-serif;
+    font-size: 42px;
+    font-weight: 700;
+    color: #aa8888;
+    text-decoration: line-through;
+    text-decoration-color: #ff4444;
+    text-decoration-thickness: 3px;
+  }
+  .price-new {
+    font-family: 'Inter', sans-serif;
+    font-size: 72px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 0 30px rgba(255,255,255,0.4);
+    line-height: 1;
+  }
+  .save-badge {
+    background: linear-gradient(135deg, #cc0000, #ff2222);
+    border-radius: 8px;
+    padding: 10px 32px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(255,0,0,0.4);
+  }
+  .save-badge span { color: #ffee00; }
+
+  /* ── INFO PILLS ── */
+  .info-pills {
+    display: flex;
+    gap: 16px;
+    padding: 14px 40px 24px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(0,200,255,0.25);
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: #ccddff;
+    letter-spacing: 0.5px;
+    line-height: 1.3;
+  }
+  .pill-icon { font-size: 22px; }
+
+  /* ── SLIDE 2 ── */
+  .s2-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px;
+    flex: 1;
+    padding: 16px 50px;
+  }
+  .s2-img-box {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1.5px solid rgba(0,200,255,0.25);
+    background: linear-gradient(145deg, #1a0a3a, #060018);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .s2-img-box.full-row { grid-column: 1 / -1; }
+  .s2-img-box img { width: 100%; height: 100%; object-fit: cover; }
+  .spec-label {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, transparent 100%);
+    padding: 16px 16px 12px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+  }
+  .spec-chips {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    padding: 8px 50px 14px;
+    flex-wrap: wrap;
+  }
+  .spec-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(0,200,255,0.2);
+    border-radius: 40px;
+    padding: 8px 20px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: #e0e8ff;
+  }
+  .chip-icon-red { width: 18px; height: 18px; background: #ff3333; border-radius: 3px; box-shadow: 0 0 6px red; }
+  .chip-icon-rgb {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: conic-gradient(red, orange, yellow, green, cyan, blue, violet, red);
+  }
+
+  /* ── SLIDE 3 ── */
+  .s3-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+    padding: 10px 60px 30px;
+  }
+  .info-card {
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(0,200,255,0.3);
+    border-radius: 16px;
+    padding: 22px 28px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.5;
+    letter-spacing: 0.5px;
+    text-align: center;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(0,200,255,0.08);
+  }
+  .info-card span { color: #00e5ff; }
+  .contact-row {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    padding: 0 60px;
+    flex-wrap: wrap;
+  }
+  .contact-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: #ccddff;
+  }
+  .contact-icon { font-size: 26px; }
+  .contact-item small {
+    display: block;
+    font-size: 14px;
+    color: rgba(200,210,255,0.6);
+    font-weight: 400;
+    letter-spacing: 1px;
+  }
+  .units-limited {
+    text-align: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 32px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px rgba(0,200,255,0.5);
+    padding-bottom: 10px;
+  }
+
+  /* ── SLIDE LABEL ── */
+  .slide-label {
+    color: rgba(255,255,255,0.3);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    letter-spacing: 3px;
+    text-align: center;
+    margin-top: 10px;
+    text-transform: uppercase;
+  }
+
+  /* ── CORNER DECORATIONS ── */
+  .corner {
+    position: absolute;
+    width: 50px; height: 50px;
+    border-color: rgba(0,200,255,0.5);
+    border-style: solid;
+    z-index: 20;
+  }
+  .corner-tl { top: 16px; left: 16px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+  .corner-tr { top: 16px; right: 16px; border-width: 2px 2px 0 0; border-radius: 0 4px 0 0; }
+  .corner-bl { bottom: 16px; left: 16px; border-width: 0 0 2px 2px; border-radius: 0 0 0 4px; }
+  .corner-br { bottom: 16px; right: 16px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 1 — HERO PRODUCTO + PRECIO
+═══════════════════════════════════════════ -->
+<div class="slide-label">SLIDE 1 / 3 — Hero Producto</div>
+<div class="slide-wrapper">
+  <div class="bg"></div>
+  <div class="circuit-overlay"></div>
+
+  <!-- Corner decorations -->
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+
+  <!-- Floating dots -->
+  <div class="dot dot-cyan" style="top:8%;left:5%"></div>
+  <div class="dot dot-purple" style="top:12%;left:92%"></div>
+  <div class="dot dot-cyan" style="top:55%;left:3%"></div>
+  <div class="dot dot-purple" style="top:75%;left:97%"></div>
+  <div class="dot dot-cyan" style="top:90%;left:15%"></div>
+  <div class="dot dot-purple" style="top:20%;left:50%"></div>
+
+  <div class="slide-content">
+    <!-- Brand -->
+    <div class="brand">
+      <div class="brand-name">DEVGEAR</div>
+      <div class="brand-sub">STORE</div>
+    </div>
+    <div class="line-accent"></div>
+
+    <!-- Headline -->
+    <div class="headline">
+      <div class="headline-sub">Lanzamiento Oficial:</div>
+      <div class="headline-main">COMBO PRE-VENTA</div>
+    </div>
+
+    <!-- Product image -->
+    <div class="product-area">
+      <div class="product-img-box">
+        <!-- REEMPLAZA EL src CON TU IMAGEN DEL PRODUCTO -->
+        <img src="https://m.media-amazon.com/images/I/71Y3n+dPL6L._AC_SL1500_.jpg"
+             alt="MageGee SKY75 + EVA Case"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="product-placeholder" style="display:none;">
+          <svg class="keyboard-svg" viewBox="0 0 480 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="460" height="160" rx="14" fill="#1a1030" stroke="rgba(0,200,255,0.4)" stroke-width="2"/>
+            <!-- Row 1 keys -->
+            <g fill="#2a2040" stroke="rgba(0,200,255,0.25)" stroke-width="1">
+              <rect x="22" y="22" width="32" height="28" rx="5"/>
+              <rect x="62" y="22" width="32" height="28" rx="5"/>
+              <rect x="102" y="22" width="32" height="28" rx="5"/>
+              <rect x="142" y="22" width="32" height="28" rx="5"/>
+              <rect x="182" y="22" width="32" height="28" rx="5"/>
+              <rect x="222" y="22" width="32" height="28" rx="5"/>
+              <rect x="262" y="22" width="32" height="28" rx="5"/>
+              <!-- Red accent key -->
+              <rect x="302" y="22" width="32" height="28" rx="5" fill="#cc2200" stroke="#ff4400"/>
+              <rect x="342" y="22" width="32" height="28" rx="5"/>
+              <rect x="382" y="22" width="32" height="28" rx="5"/>
+              <rect x="422" y="22" width="36" height="28" rx="5"/>
+            </g>
+            <!-- Row 2 keys -->
+            <g fill="#2a2040" stroke="rgba(0,200,255,0.25)" stroke-width="1">
+              <rect x="22" y="58" width="48" height="28" rx="5"/>
+              <rect x="78" y="58" width="32" height="28" rx="5"/>
+              <rect x="118" y="58" width="32" height="28" rx="5"/>
+              <rect x="158" y="58" width="32" height="28" rx="5"/>
+              <rect x="198" y="58" width="32" height="28" rx="5"/>
+              <rect x="238" y="58" width="32" height="28" rx="5"/>
+              <rect x="278" y="58" width="32" height="28" rx="5"/>
+              <rect x="318" y="58" width="32" height="28" rx="5"/>
+              <rect x="358" y="58" width="32" height="28" rx="5"/>
+              <rect x="398" y="58" width="60" height="28" rx="5"/>
+            </g>
+            <!-- Row 3 — spacebar -->
+            <g fill="#2a2040" stroke="rgba(0,200,255,0.25)" stroke-width="1">
+              <rect x="22" y="94" width="60" height="28" rx="5"/>
+              <rect x="90" y="94" width="32" height="28" rx="5"/>
+              <rect x="130" y="94" width="32" height="28" rx="5"/>
+              <rect x="170" y="94" width="160" height="28" rx="5"/>
+              <rect x="338" y="94" width="32" height="28" rx="5"/>
+              <rect x="378" y="94" width="32" height="28" rx="5"/>
+              <rect x="418" y="94" width="40" height="28" rx="5"/>
+            </g>
+            <!-- Knob -->
+            <circle cx="450" cy="148" r="18" fill="#1a1030" stroke="rgba(0,200,255,0.5)" stroke-width="2"/>
+            <circle cx="450" cy="148" r="10" fill="#2a2050"/>
+            <circle cx="450" cy="148" r="3" fill="#00e5ff"/>
+            <!-- RGB glow under keys -->
+            <rect x="22" y="128" width="410" height="6" rx="3" fill="url(#rgb-glow)"/>
+            <defs>
+              <linearGradient id="rgb-glow" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ff0080"/>
+                <stop offset="25%" stop-color="#ff8800"/>
+                <stop offset="50%" stop-color="#00ff88"/>
+                <stop offset="75%" stop-color="#0088ff"/>
+                <stop offset="100%" stop-color="#8800ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>[ Inserta imagen del producto ]</div>
+        </div>
+        <!-- RGB Badge -->
+        <div class="rgb-badge">
+          <div>
+            <div class="rgb-circle"></div>
+          </div>
+          <div class="rgb-text">RGB<br>Backlight</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product name -->
+    <div class="product-name">
+      <strong>MAGEGEE SKY75</strong> KEYBOARD (75%, With Knob)<br>
+      + <strong>PREMIUM HARD CASE:</strong> EVA CASE
+    </div>
+
+    <!-- Price -->
+    <div class="price-section">
+      <div class="price-row">
+        <span class="price-old">$70.00</span>
+        <span class="price-new">$55.00</span>
+      </div>
+      <div class="save-badge">PRE-ORDER &amp; SAVE: <span>$15.00 OFF</span></div>
+    </div>
+
+    <!-- Info pills -->
+    <div class="info-pills">
+      <div class="pill">
+        <span class="pill-icon">🚚</span>
+        ENTREGA PERSONAL · WESTLAND MALL / COSTA VERDE
+      </div>
+      <div class="pill">
+        <span class="pill-icon">💬</span>
+        DM PARA RESERVAR · ¡UNIDADES LIMITADAS!
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 2 — ESPECIFICACIONES DEL PRODUCTO
+═══════════════════════════════════════════ -->
+<div class="slide-label">SLIDE 2 / 3 — Especificaciones</div>
+<div class="slide-wrapper">
+  <div class="bg"></div>
+  <div class="circuit-overlay"></div>
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+
+  <div class="dot dot-cyan" style="top:6%;left:8%"></div>
+  <div class="dot dot-purple" style="top:10%;left:88%"></div>
+  <div class="dot dot-cyan" style="top:50%;left:2%"></div>
+  <div class="dot dot-purple" style="top:85%;left:95%"></div>
+
+  <div class="slide-content">
+    <div class="brand" style="padding-top:28px;">
+      <div class="brand-name">DEVGEAR</div>
+      <div class="brand-sub">STORE</div>
+    </div>
+    <div class="line-accent"></div>
+
+    <div class="headline" style="padding-top:14px;">
+      <div class="headline-sub">Lanzamiento Oficial:</div>
+      <div class="headline-main">COMBO PRE-VENTA</div>
+    </div>
+
+    <!-- 2x2 photo grid -->
+    <div class="s2-grid">
+      <div class="s2-img-box full-row" style="min-height:260px;">
+        <img src="https://m.media-amazon.com/images/I/61XsJSXaRGL._AC_SL1500_.jpg"
+             alt="SKY75 top view"
+             onerror="this.style.display='none';">
+        <div class="spec-label">MAGEGEE SKY75 (75%, Con Perilla) + ESTUCHE PREMIUM EVA RÍGIDO</div>
+      </div>
+      <div class="s2-img-box" style="min-height:200px;">
+        <img src="https://m.media-amazon.com/images/I/71kzJvnqeWL._AC_SL1500_.jpg"
+             alt="Red switch"
+             onerror="this.style.display='none';">
+        <div class="spec-label">Red Linear Switches</div>
+      </div>
+      <div class="s2-img-box" style="min-height:200px;">
+        <img src="https://m.media-amazon.com/images/I/71Y3n+dPL6L._AC_SL1500_.jpg"
+             alt="RGB backlight"
+             onerror="this.style.display='none';">
+        <div class="spec-label">RGB Backlight</div>
+      </div>
+    </div>
+
+    <!-- Spec chips -->
+    <div class="spec-chips">
+      <div class="spec-chip">
+        <div class="chip-icon-red"></div>
+        Red Linear Switches<br>
+        <small style="color:rgba(200,210,255,0.6);font-size:13px;">(Silenciosos y Rápidos)</small>
+      </div>
+      <div class="spec-chip">
+        <div class="chip-icon-rgb"></div>
+        RGB Backlight
+      </div>
+      <div class="spec-chip">⌨️ Layout 75%</div>
+      <div class="spec-chip">🎛️ Con Perilla</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 3 — ENTREGA Y CONTACTO
+═══════════════════════════════════════════ -->
+<div class="slide-label">SLIDE 3 / 3 — Entrega y Contacto</div>
+<div class="slide-wrapper">
+  <div class="bg"></div>
+  <div class="circuit-overlay"></div>
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+
+  <div class="dot dot-cyan" style="top:5%;left:6%"></div>
+  <div class="dot dot-purple" style="top:9%;left:94%"></div>
+  <div class="dot dot-cyan" style="top:60%;left:2%"></div>
+  <div class="dot dot-purple" style="top:80%;left:96%"></div>
+  <div class="dot dot-cyan" style="top:92%;left:40%"></div>
+
+  <div class="slide-content">
+    <div class="brand" style="padding-top:40px;">
+      <div class="brand-name">DEVGEAR</div>
+      <div class="brand-sub">STORE</div>
+    </div>
+    <div class="line-accent"></div>
+
+    <div class="headline" style="padding:20px 40px 10px;">
+      <div class="headline-sub">Lanzamiento Oficial:</div>
+      <div class="headline-main">COMBO PRE-VENTA</div>
+    </div>
+
+    <div class="s3-body">
+      <div class="info-card">
+        🚚 ENTREGA PERSONAL EN<br>
+        <span>WESTLAND MALL</span> O <span>COSTA VERDE, ARRAIJÁN</span><br>
+        <span style="color:#ffee00;">¡ENTREGA INMEDIATA!</span>
+      </div>
+
+      <div class="info-card">
+        🗺️ Y AHORA TAMBIÉN:<br>
+        <span>ENVÍOS A CUALQUIER ESTACIÓN</span><br>
+        DE LA LÍNEA 1 DEL METRO<br>
+        EN <span>CD. DE PANAMÁ</span>
+      </div>
+
+      <div class="line-accent"></div>
+
+      <div class="contact-row">
+        <div class="contact-item">
+          <span class="contact-icon">📸</span>
+          <div>
+            @devgear_store_pa
+            <small>Instagram</small>
+          </div>
+        </div>
+        <div class="contact-item">
+          <span class="contact-icon">📱</span>
+          <div>
+            PTY +507 6548-6412
+            <small>Reservas y Consultas</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="line-accent"></div>
+
+      <div class="units-limited">¡UNIDADES LIMITADAS! ✦</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
