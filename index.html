@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DevGear Pro — a full-stack commerce engineering case study by Giovanny Borace.">
+  <meta name="author" content="Giovanny Borace">
+  <meta name="theme-color" content="#07110d">
+  <meta property="og:title" content="DevGear Pro — Engineering Case Study">
+  <meta property="og:description" content="Architecture, engineering decisions and verified scope behind a production-oriented commerce platform.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://giovannyborace.github.io/DevGearStore-ShowCase/">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>DevGear Pro | Engineering Case Study</title>
+  <link rel="icon" href="assets/devgear-mark.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+
+  <header class="site-header" data-header>
+    <nav class="nav container" aria-label="Primary navigation">
+      <a class="brand" href="#top" aria-label="DevGear Pro — back to top">
+        <img src="assets/devgear-mark.png" width="36" height="36" alt="" aria-hidden="true">
+        <span>DEVGEAR<span class="brand__accent">/PRO</span></span>
+      </a>
+
+      <button class="nav-toggle icon-button" type="button" aria-expanded="false" aria-controls="nav-menu" data-menu-toggle>
+        <span class="sr-only" data-i18n="menu">Open menu</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <div class="nav-menu" id="nav-menu" data-menu>
+        <a href="#case-study" data-i18n="navCase">Case study</a>
+        <a href="#architecture" data-i18n="navArchitecture">Architecture</a>
+        <a href="#engineering" data-i18n="navEngineering">Engineering</a>
+        <a href="#about" data-i18n="navAbout">About</a>
+        <button class="language-toggle" type="button" data-language-toggle aria-label="Cambiar idioma a español">
+          <span data-language-label>ES</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero__glow hero__glow--one" aria-hidden="true"></div>
+      <div class="hero__glow hero__glow--two" aria-hidden="true"></div>
+      <div class="container hero__grid">
+        <div class="hero__content reveal">
+          <div class="eyebrow">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span data-i18n="eyebrow">Independent full-stack engineering</span>
+          </div>
+          <h1 data-i18n="heroTitle">Commerce infrastructure,<br><span>built beyond the storefront.</span></h1>
+          <p class="hero__lead" data-i18n="heroLead">DevGear Pro is a production-oriented e-commerce platform engineered for Panama—combining commerce, payments, AI assistance, operations and automation in one coherent system.</p>
+          <div class="hero__actions">
+            <a class="button button--primary" href="#case-study">
+              <span data-i18n="explore">Explore the case study</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m5 12 14 0m-6-6 6 6-6 6"/></svg>
+            </a>
+            <a class="button button--secondary" href="https://github.com/GiovannyBorace" target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3.3-.4 6.8-1.6 6.8-7A5.4 5.4 0 0 0 19.3 4 5 5 0 0 0 19.2.5S18 0 15 2a13.4 13.4 0 0 0-7 0C5 .1 3.8.5 3.8.5A5 5 0 0 0 3.7 4a5.4 5.4 0 0 0-1.5 3.7c0 5.3 3.5 6.5 6.8 7A4.8 4.8 0 0 0 8 18v4M8 19c-3 .9-3-1.5-4-2"/></svg>
+              <span data-i18n="githubProfile">GitHub profile</span>
+            </a>
+          </div>
+          <p class="confidentiality-note">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <span data-i18n="privateNote">Production source remains private. This public case study contains sanitized, non-sensitive material.</span>
+          </p>
+        </div>
+
+        <div class="hero-console reveal" data-delay="1" aria-label="Project system overview">
+          <div class="console__bar">
+            <span class="console__dot"></span><span class="console__dot"></span><span class="console__dot"></span>
+            <span class="console__title">devgear.system</span>
+          </div>
+          <div class="console__body">
+            <p><span class="prompt">$</span> inspect --scope architecture</p>
+            <div class="console__tree" aria-hidden="true">
+              <span>platform/</span>
+              <span>├── storefront <b>[SPA + Next.js]</b></span>
+              <span>├── api <b>[Node.js + Express]</b></span>
+              <span>├── data <b>[Postgres + pgvector]</b></span>
+              <span>├── intelligence <b>[RAG + semantic cache]</b></span>
+              <span>├── payments <b>[regional gateways]</b></span>
+              <span>└── automation <b>[n8n workflows]</b></span>
+            </div>
+            <div class="console__result">
+              <span class="check-icon" aria-hidden="true">✓</span>
+              <span data-i18n="systemResult">System boundaries verified</span>
+              <small>0 exposed secrets</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proof" aria-label="Verified project scope">
+      <div class="container proof__grid">
+        <article><strong>197</strong><span data-i18n="metricFiles">versioned files</span></article>
+        <article><strong>18</strong><span data-i18n="metricTests">backend test suites</span></article>
+        <article><strong>24</strong><span data-i18n="metricServices">service modules</span></article>
+        <article><strong>11</strong><span data-i18n="metricWorkflows">automation workflows</span></article>
+      </div>
+      <p class="proof__source" data-i18n="metricSource">Verified repository snapshot · August 2026</p>
+    </section>
+
+    <section class="section" id="case-study">
+      <div class="container">
+        <div class="section-heading reveal">
+          <span class="section-index">01 / CASE STUDY</span>
+          <h2 data-i18n="caseTitle">One product. Multiple operational systems.</h2>
+          <p data-i18n="caseLead">The engineering challenge was not simply to render a catalog. It was to connect the complete customer and operations lifecycle without turning the codebase into a collection of tightly coupled features.</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="feature-card feature-card--wide reveal">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16M8 13h3M8 16h6"/></svg>
+            </div>
+            <div>
+              <span class="card-label">COMMERCE CORE</span>
+              <h3 data-i18n="commerceTitle">Storefront to order lifecycle</h3>
+              <p data-i18n="commerceText">Responsive catalog, product detail experience, cart, checkout, account management and administrative operations connected through a consistent API layer.</p>
+            </div>
+            <div class="mini-flow" aria-label="Storefront flow">
+              <span>Discover</span><i></i><span>Decide</span><i></i><span>Pay</span><i></i><span>Fulfill</span>
+            </div>
+          </article>
+
+          <article class="feature-card reveal" data-delay="1">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 13h6M9 17h6M9 9h2"/></svg>
+            </div>
+            <span class="card-label">PAYMENTS</span>
+            <h3 data-i18n="paymentsTitle">Regional payment design</h3>
+            <p data-i18n="paymentsText">Gateway orchestration, webhook verification, idempotent order commands and support for Panama-focused payment methods.</p>
+          </article>
+
+          <article class="feature-card reveal" data-delay="2">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 0-4 4v1a5 5 0 0 0-3 4.5A4.5 4.5 0 0 0 9.5 16H11v5M12 2a4 4 0 0 1 4 4v1a5 5 0 0 1 3 4.5A4.5 4.5 0 0 1 14.5 16H13v5M8 9h2M14 9h2M9 13h6"/></svg>
+            </div>
+            <span class="card-label">APPLIED AI</span>
+            <h3 data-i18n="aiTitle">Retrieval-aware assistance</h3>
+            <p data-i18n="aiText">Semantic product retrieval, response caching, provider fallbacks and conversation analytics designed around useful commerce outcomes.</p>
+          </article>
+
+          <article class="feature-card feature-card--wide reveal">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2M3 5l4-3 4 3 5-3 5 3"/></svg>
+            </div>
+            <div>
+              <span class="card-label">OPERATIONS</span>
+              <h3 data-i18n="opsTitle">Automation that closes the loop</h3>
+              <p data-i18n="opsText">Order notifications, invoicing, CRM lead progression and messaging workflows turn storefront events into trackable operational actions.</p>
+            </div>
+            <ul class="tag-list" aria-label="Automation capabilities">
+              <li>CRM</li><li>Invoices</li><li>Notifications</li><li>Messaging</li><li>Analytics</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="architecture">
+      <div class="container">
+        <div class="section-heading reveal">
+          <span class="section-index">02 / SYSTEM DESIGN</span>
+          <h2 data-i18n="architectureTitle">Clear boundaries, observable flows.</h2>
+          <p data-i18n="architectureLead">The platform separates presentation, domain APIs, data, intelligence and external integrations. Each boundary owns a focused responsibility and can fail without collapsing the entire customer journey.</p>
+        </div>
+
+        <div class="architecture reveal" role="img" aria-label="DevGear Pro system architecture diagram">
+          <div class="architecture__lane">
+            <span class="lane-label">CLIENT</span>
+            <div class="architecture__nodes">
+              <div class="arch-node arch-node--primary"><small>EXPERIENCE</small><strong>Storefront SPA</strong><span>Catalog · PDP · Checkout</span></div>
+              <div class="arch-node"><small>OPERATIONS</small><strong>Admin workspace</strong><span>Orders · Products · Metrics</span></div>
+            </div>
+          </div>
+          <div class="architecture__connector"><span>HTTPS / JSON</span></div>
+          <div class="architecture__lane architecture__lane--core">
+            <span class="lane-label">APPLICATION</span>
+            <div class="architecture__nodes architecture__nodes--three">
+              <div class="arch-node"><small>BOUNDARY</small><strong>REST API</strong><span>Validation · Rate limits</span></div>
+              <div class="arch-node arch-node--primary"><small>DOMAIN</small><strong>Service layer</strong><span>Commands · Policies</span></div>
+              <div class="arch-node"><small>SECURITY</small><strong>Auth pipeline</strong><span>JWT rotation · RBAC</span></div>
+            </div>
+          </div>
+          <div class="architecture__connector"><span>ADAPTERS</span></div>
+          <div class="architecture__lane">
+            <span class="lane-label">INFRASTRUCTURE</span>
+            <div class="architecture__nodes architecture__nodes--four">
+              <div class="arch-node arch-node--compact"><strong>Supabase</strong><span>Postgres + vector</span></div>
+              <div class="arch-node arch-node--compact"><strong>AI providers</strong><span>Retrieval + fallback</span></div>
+              <div class="arch-node arch-node--compact"><strong>Payments</strong><span>Verified webhooks</span></div>
+              <div class="arch-node arch-node--compact"><strong>n8n</strong><span>Event workflows</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="principles-grid">
+          <article class="principle reveal"><span>01</span><h3 data-i18n="boundaryTitle">Explicit boundaries</h3><p data-i18n="boundaryText">Routes coordinate; services own business behavior; adapters isolate external providers.</p></article>
+          <article class="principle reveal" data-delay="1"><span>02</span><h3 data-i18n="failureTitle">Designed for failure</h3><p data-i18n="failureText">Fallbacks, idempotency and verification protect the user journey when dependencies misbehave.</p></article>
+          <article class="principle reveal" data-delay="2"><span>03</span><h3 data-i18n="securityTitle">Security by layer</h3><p data-i18n="securityText">Input validation, access controls, token rotation and rate limits reinforce one another.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="engineering">
+      <div class="container">
+        <div class="section-heading reveal">
+          <span class="section-index">03 / ENGINEERING</span>
+          <h2 data-i18n="engineeringTitle">Patterns that keep complexity manageable.</h2>
+          <p data-i18n="engineeringLead">These intentionally sanitized examples communicate the engineering approach without reproducing production implementation.</p>
+        </div>
+
+        <div class="code-showcase reveal">
+          <div class="code-tabs" role="tablist" aria-label="Engineering pattern examples">
+            <button role="tab" aria-selected="true" aria-controls="panel-command" id="tab-command" data-code-tab="command">Idempotent command</button>
+            <button role="tab" aria-selected="false" aria-controls="panel-retrieval" id="tab-retrieval" data-code-tab="retrieval" tabindex="-1">Retrieval pipeline</button>
+            <button role="tab" aria-selected="false" aria-controls="panel-session" id="tab-session" data-code-tab="session" tabindex="-1">Session rotation</button>
+          </div>
+          <div class="code-panel" role="tabpanel" id="panel-command" aria-labelledby="tab-command" data-code-panel="command">
+            <div class="code-panel__meta"><span>representative-pattern.js</span><button type="button" data-copy-code aria-label="Copy code example"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-copy-label>Copy</span></button></div>
+            <pre><code><span class="kw">export async function</span> <span class="fn">executeOrder</span>(command, context) {
+  <span class="kw">const</span> fingerprint = <span class="fn">hashIntent</span>(command);
+  <span class="kw">const</span> previous = <span class="kw">await</span> context.store.<span class="fn">find</span>(fingerprint);
+
+  <span class="kw">if</span> (previous) <span class="kw">return</span> previous.result;
+
+  <span class="kw">return</span> context.transaction(<span class="kw">async</span> (tx) => {
+    <span class="kw">const</span> order = <span class="kw">await</span> <span class="fn">createValidatedOrder</span>(command, tx);
+    <span class="kw">await</span> tx.outbox.<span class="fn">record</span>(<span class="str">"order.created"</span>, order.id);
+    <span class="kw">return</span> order;
+  });
+}</code></pre>
+          </div>
+          <div class="code-panel" role="tabpanel" id="panel-retrieval" aria-labelledby="tab-retrieval" data-code-panel="retrieval" hidden>
+            <div class="code-panel__meta"><span>representative-pattern.js</span><button type="button" data-copy-code aria-label="Copy code example"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-copy-label>Copy</span></button></div>
+            <pre><code><span class="kw">export async function</span> <span class="fn">answerWithContext</span>(question, deps) {
+  <span class="kw">const</span> cached = <span class="kw">await</span> deps.cache.<span class="fn">semanticMatch</span>(question);
+  <span class="kw">if</span> (cached?.confidence &gt; deps.threshold) <span class="kw">return</span> cached.answer;
+
+  <span class="kw">const</span> context = <span class="kw">await</span> deps.catalog.<span class="fn">retrieveRelevant</span>(question);
+  <span class="kw">return</span> deps.providers.<span class="fn">withFallback</span>({
+    prompt: question,
+    context: <span class="fn">sanitize</span>(context)
+  });
+}</code></pre>
+          </div>
+          <div class="code-panel" role="tabpanel" id="panel-session" aria-labelledby="tab-session" data-code-panel="session" hidden>
+            <div class="code-panel__meta"><span>representative-pattern.js</span><button type="button" data-copy-code aria-label="Copy code example"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-copy-label>Copy</span></button></div>
+            <pre><code><span class="kw">export async function</span> <span class="fn">rotateSession</span>(presentedToken, sessions) {
+  <span class="kw">const</span> current = <span class="kw">await</span> sessions.<span class="fn">verify</span>(presentedToken);
+
+  <span class="kw">if</span> (current.wasRotated) {
+    <span class="kw">await</span> sessions.<span class="fn">revokeFamily</span>(current.familyId);
+    <span class="kw">throw new</span> SecurityError(<span class="str">"Token reuse detected"</span>);
+  }
+
+  <span class="kw">return</span> sessions.<span class="fn">replace</span>(current, {
+    expiresIn: policy.refreshWindow
+  });
+}</code></pre>
+          </div>
+          <p class="code-disclaimer" data-i18n="codeDisclaimer">Representative patterns authored for this case study—not copied from the private production repository.</p>
+        </div>
+
+        <div class="evidence-grid">
+          <article class="evidence-card reveal"><span class="evidence-card__number">13</span><div><h3 data-i18n="routesTitle">Route modules</h3><p data-i18n="routesText">Focused entry points for auth, products, orders, payments, chat and administration.</p></div></article>
+          <article class="evidence-card reveal" data-delay="1"><span class="evidence-card__number">8</span><div><h3 data-i18n="middlewareTitle">Middleware modules</h3><p data-i18n="middlewareText">Cross-cutting validation, authorization, caching, request identity and rate controls.</p></div></article>
+          <article class="evidence-card reveal" data-delay="2"><span class="evidence-card__number">18</span><div><h3 data-i18n="testsTitle">Node test suites</h3><p data-i18n="testsText">Coverage focused on commands, policies, sessions, payments and integration contracts.</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="stack">
+      <div class="container">
+        <div class="section-heading reveal">
+          <span class="section-index">04 / TOOLKIT</span>
+          <h2 data-i18n="stackTitle">Technologies selected around the problem.</h2>
+          <p data-i18n="stackLead">A pragmatic stack that balances delivery speed, operational clarity and room to evolve.</p>
+        </div>
+        <div class="stack-grid reveal">
+          <article><span>UI</span><strong>JavaScript SPA</strong><small>Responsive commerce experience</small></article>
+          <article><span>WEB</span><strong>Next.js + React</strong><small>Typed frontend evolution</small></article>
+          <article><span>API</span><strong>Node.js + Express</strong><small>Modular domain services</small></article>
+          <article><span>DATA</span><strong>Supabase</strong><small>Postgres, Auth and pgvector</small></article>
+          <article><span>AI</span><strong>OpenAI + Gemini</strong><small>Retrieval and resilient fallback</small></article>
+          <article><span>AUTO</span><strong>n8n</strong><small>Event-driven operations</small></article>
+          <article><span>QUALITY</span><strong>Node Test Runner</strong><small>Policy and contract coverage</small></article>
+          <article><span>SEC</span><strong>Zod + Helmet</strong><small>Validation and HTTP hardening</small></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <div class="container about-grid">
+        <div class="about-copy reveal">
+          <span class="section-index">05 / BUILDER</span>
+          <h2 data-i18n="aboutTitle">Built end-to-end by Giovanny Borace.</h2>
+          <p data-i18n="aboutText">I approach software as a system: user experience, backend reliability, data boundaries, security and operations all shape the final product. DevGear Pro is my first large-scale project and the clearest expression of that mindset.</p>
+          <p data-i18n="aboutGoal">I am open to opportunities where ownership, product thinking and hands-on full-stack engineering matter.</p>
+          <div class="about-actions">
+            <a class="button button--primary" href="https://github.com/GiovannyBorace" target="_blank" rel="noreferrer">
+              <span data-i18n="viewWork">View my GitHub</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m5 12 14 0m-6-6 6 6-6 6"/></svg>
+            </a>
+          </div>
+        </div>
+        <aside class="availability-card reveal" data-delay="1">
+          <div class="availability-card__mark">
+            <img src="assets/devgear-mark.png" width="96" height="96" alt="DevGear Pro mark">
+          </div>
+          <div>
+            <span class="status-line"><i></i><span data-i18n="available">Open to conversations</span></span>
+            <h3>Giovanny Borace</h3>
+            <p data-i18n="role">Full-stack developer · Product-minded builder</p>
+          </div>
+          <dl>
+            <div><dt data-i18n="locationLabel">Location</dt><dd>Panama · UTC−5</dd></div>
+            <div><dt data-i18n="focusLabel">Focus</dt><dd data-i18n="focusValue">Web platforms · AI · Automation</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <a class="brand" href="#top"><img src="assets/devgear-mark.png" width="32" height="32" alt=""><span>DEVGEAR<span class="brand__accent">/PRO</span></span></a>
+        <p data-i18n="footerText">A public engineering case study. Production source and operational details remain private.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#architecture" data-i18n="navArchitecture">Architecture</a>
+        <a href="#engineering" data-i18n="navEngineering">Engineering</a>
+        <a href="https://github.com/GiovannyBorace" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+      <p class="copyright">© <span data-year></span> Giovanny Borace</p>
+    </div>
+  </footer>
+
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
