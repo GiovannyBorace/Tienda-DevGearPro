@@ -1,4 +1,4 @@
-# DevGear Pro Showcase — Design System
+# DevGearStore Showcase — Design System
 
 This document is the visual source of truth for the public engineering case study.
 
