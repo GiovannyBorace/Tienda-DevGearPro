@@ -1,12 +1,12 @@
-# DevGear Pro — Engineering Case Study
+# DevGearStore — Engineering Case Study
 
 > A public, recruiter-focused case study of a private production-oriented commerce platform built by [Giovanny Borace](https://github.com/GiovannyBorace).
 
-[View the live showcase](https://giovannyborace.github.io/DevGearStore-ShowCase/)
+[View the live showcase](https://showcase-dev-gear-store.vercel.app/)
 
 ## Why this repository exists
 
-DevGear Pro is a full-stack e-commerce platform designed around the realities of operating a technology store in Panama. The production source is private because it contains proprietary business logic, operational integrations and security-sensitive implementation details.
+DevGearStore is a full-stack e-commerce platform designed around the realities of operating a technology store in Panama. The production source is private because it contains proprietary business logic, operational integrations and security-sensitive implementation details.
 
 This repository communicates the engineering scope responsibly through:
 
@@ -124,4 +124,4 @@ Full-stack developer and product-minded builder based in Panama.<br>
 
 ---
 
-© 2026 Giovanny Borace. The DevGear Pro production project and its private source code remain proprietary. No license to the private implementation is granted through this showcase.
+© 2026 Giovanny Borace. The DevGearStore production project and its private source code remain proprietary. No license to the private implementation is granted through this showcase.

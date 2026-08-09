@@ -1,6 +1,6 @@
 # Security and disclosure boundary
 
-DevGear Pro's production repository is private. This public repository is a case study and does not contain the production application.
+DevGearStore's production repository is private. This public repository is a case study and does not contain the production application.
 
 ## Intentionally excluded
 
