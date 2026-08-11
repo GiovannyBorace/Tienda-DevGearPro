@@ -1,0 +1,2 @@
+# Exclude presentation styles from GitHub's repository language statistics.
+css/** linguist-vendored
